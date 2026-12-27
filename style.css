@@ -478,6 +478,8 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
 }
 .filters input { flex: 1; min-width: 0; }
 .part-count { font-size: 14px; color: var(--secondary); margin-block: 12px; }
+.part-count:has(button) { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-block: 5px; }
+.part-count button { flex: none; color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
 .part-results {
   display: grid;
   grid-auto-rows: max-content;
@@ -493,6 +495,10 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
 .part-results .part-choice { min-height: max-content; justify-content: start; color: var(--secondary); font-size: 13px; line-height: 1.4; }
 .part-results .glyph { width: min(100%, 57px); padding: 6px; background: #fcfaf5; }
 .part-results .part-choice[aria-pressed="true"] { color: var(--red); }
+.part-results.with-word { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+.part-results.with-word .glyph { width: 68px; }
+.part-results small { font-size: 12px; color: var(--red); }
+.nested-label { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; color: var(--secondary); }
 @media (hover: hover) {
   .part-choice:hover .glyph, .part-open:hover { border-color: #c67664; }
   .modes a:hover, .part-open:hover, .part-choice:hover { color: var(--red); }

@@ -6,8 +6,8 @@ import { runInNewContext } from "node:vm";
 const source = ["assets/glyphs.js", "lessons.js", "player.js", "catalog.js", "structures.js", "components.js"]
   .map(name => readFileSync(new URL("../" + name, import.meta.url), "utf8")).join("\n");
 const context = {};
-const { lessons, structures, glyphs, penPath, components, readings, findParts, componentLesson, isolate } =
-  runInNewContext(source + "\n({lessons, structures, glyphs, penPath, components, readings, findParts, componentLesson, isolate})", context);
+const { lessons, structures, glyphs, penPath, components, readings, findParts, componentLesson, isolate, partsWithin } =
+  runInNewContext(source + "\n({lessons, structures, glyphs, penPath, components, readings, findParts, componentLesson, isolate, partsWithin})", context);
 const examples = lessons.flatMap(group => group.examples);
 const allExamples = [...examples, ...structures.flatMap(group => group.examples)];
 const courseChars = Object.keys(glyphs);
@@ -105,7 +105,7 @@ test("514 个规范部件对应 441 组，每个例字的笔画编号、轮廓�
   const standard = components.filter(part => part.family);
   assert.equal(standard.length, 514);
   assert.equal(new Set(standard.map(part => part.family)).size, 441);
-  assert.equal(components.length - standard.length, 27);
+  assert.equal(components.length - standard.length, 30);
   assert.equal(new Set(components.map(p => p.name)).size, components.length);
   for (const [char, [pinyin, order, code]] of Object.entries(readings)) {
     assert.ok(pinyin && pinyin !== char, char);
@@ -150,7 +150,12 @@ test("用偏旁字形、常用别名及例字均能找到对应部件", () => {
   assert.equal(findParts("忄", "3").length, 1);
   assert.equal(findParts("", "standard").length, 514);
   assert.equal(componentLesson(findParts("已")[0]).examples.map(ex => ex.char).join(""), "己已巳");
-  assert.equal(findParts("树").map(part => part.name).sort().join(""), ["木", "又", "寸"].sort().join(""));
+  assert.equal(findParts("树").map(part => part.name).join(""), "木又寸");
+  assert.equal(findParts("清").map(part => part.name).join(""), "三点水青");
+  assert.equal(findParts("远").map(part => part.name).join(""), "元走之底");
+  assert.equal(partsWithin("呢").filter(hit => !hit.parent).map(hit => hit.part.name).join(""), "口尼");
+  assert.equal(partsWithin("呢").filter(hit => hit.parent?.name === "尼").map(hit => hit.part.name).join(""), "尸匕");
+  assert.equal(partsWithin("想").filter(hit => !hit.parent).map(hit => hit.part.name).join(""), "相心");
   for (const part of components) {
     for (const [char] of part.samples) {
       const { examples } = componentLesson(part, char);

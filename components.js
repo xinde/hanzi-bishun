@@ -94,13 +94,31 @@ function findParts(query = "", filter = "common") {
     if (filter === "standard" && !part.family) continue;
     if (Number(filter) > 0 && part.length !== Number(filter)) continue;
     const terms = [part.name, ...part.aliases];
-    const rank = !search ? 0 : terms.includes(search) ? 0 :
-      terms.some(v => v.includes(search)) ? 1 :
-      part.samples.some(([char]) => char === search) ? 2 : 3;
-    if (rank !== 3) result.push({ rank, part });
+    const sample = search && part.samples.find(([char]) => char === search);
+    // An exact character lookup follows the pen, even if the source table
+    // lists the names alphabetically. A frame may resume after its contents.
+    const rank = !search || terms.includes(search) ? 0 : sample ? 1 :
+      terms.some(v => v.includes(search)) ? 2 : 3;
+    if (rank !== 3) result.push({ rank, part, first: sample ? sample[1][0] : 0 });
   }
-  return result.sort((a, b) => a.rank - b.rank ||
+  return result.sort((a, b) => a.rank - b.rank || a.first - b.first ||
     Number(commonIds.includes(b.part.id)) - Number(commonIds.includes(a.part.id))).map(hit => hit.part);
+}
+
+// A subpart can occur entirely inside a larger component. In 呢, for
+// instance, 尸 and 匕 are inside 尼, not two extra steps after writing 尼.
+function partsWithin(word, found = findParts(word)) {
+  const total = readings[word]?.[2].length;
+  if (!total) return [];
+  const hits = found.flatMap(part => {
+    const indices = part.samples.find(([char]) => char === word)?.[1];
+    return indices && indices.length < total ? [{ part, indices }] : [];
+  }).sort((a, b) => a.indices[0] - b.indices[0] || b.indices.length - a.indices.length);
+  return hits.map(hit => {
+    const parent = hits.find(other => other.indices.length > hit.indices.length &&
+      hit.indices.every(index => other.indices.includes(index)));
+    return { part: hit.part, parent: parent?.part };
+  });
 }
 
 // Preserve the relative geometry of the strokes. Only move the SVG viewport.

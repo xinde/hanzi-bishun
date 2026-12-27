@@ -16,10 +16,13 @@ function charButton(ex, pronunciation = false) {
   </button>`;
 }
 
-function partButton(part, caption = false) {
-  const key = isolate(...part.samples[0]);
+function partButton(part, caption = false, word = "") {
+  const match = part.samples.find(([char, indices]) => char === word && indices.length < readings[char][2].length);
+  const key = match ? word : isolate(...part.samples[0]);
+  const range = match ? positions(match[1]) : "";
   return `<button class="part-choice" data-part="${part.id}" aria-label="${part.name}，${part.length}画" title="${part.name} · ${part.length} 画">
-    <span class="glyph">${glyphSvg(key)}</span>${caption ? `<span>${part.name}</span>` : ""}
+    <span class="glyph">${glyphSvg(key, null, false, match?.[1])}</span>${caption ? `<span>${part.name}</span>` : ""}
+    ${range ? `<small>${range}</small>` : ""}
   </button>`;
 }
 
@@ -104,11 +107,7 @@ function reviewLinks(ex) {
   if (direct[ex.char]) {
     return `<button data-part="${direct[ex.char]}" class="see-also">${ex.char === "已" ? "分清“己、已、巳”" : "看相关偏旁和例字"}<svg class="icon" aria-hidden="true"><use href="#chev"/></svg></button>`;
   }
-  const matches = components.flatMap(part => {
-    const sample = part.samples.find(([char]) => char === ex.char);
-    return sample && part.length > 1 && part.length < ex.strokes.length
-      ? [{ part, start: sample[1][0] }] : [];
-  }).sort((a, b) => a.start - b.start || b.part.length - a.part.length);
+  const matches = partsWithin(ex.char).filter(({ part, parent }) => !parent && part.length > 1);
   if (!matches.length) return "";
   return "<span>拆开练</span>" + matches.slice(0, 3).map(({ part }) =>
     `<button data-part="${part.id}" data-host="${ex.char}" class="drill">${part.name}</button>`
@@ -146,7 +145,8 @@ function showPanel(item, ex, animate) {
   byId("quick-parts").querySelectorAll("[data-part]").forEach(button => {
     button.setAttribute("aria-pressed", String(Number(button.dataset.part) === part?.id));
   });
-  document.title = `${ex.label || ex.char} · ${item.title} | 汉字笔顺`;
+  const name = ex.label || ex.char;
+  document.title = `${name} · ${item.title === name ? "偏旁部件" : item.title} | 汉字笔顺`;
   showSteps(ex);
   if (animate && !player.reduced.matches) player.play();
 }
@@ -275,11 +275,26 @@ function goToStroke(index) {
 }
 
 function browseParts() {
-  const found = findParts(byId("search-parts").value, byId("length-choice").value);
+  const word = byId("search-parts").value.trim();
+  const found = findParts(word, byId("length-choice").value);
   byId("part-count").textContent = found.length === components.length ?
-    "514 个规范部件 · 27 个常用补充" : found.length > 0 ?
+    `514 个规范部件 · ${components.length - 514} 个常用补充` : found.length > 0 ?
       `找到 ${found.length} 个部件` : "没找到这个部件，试试偏旁的别名或换个例字。";
-  byId("part-results").innerHTML = found.map(part => partButton(part, true)).join("");
+  if (byChar.has(word)) {
+    const jump = document.createElement("button");
+    jump.dataset.char = word;
+    jump.textContent = `看“${word}”的笔顺`;
+    byId("part-count").append(jump);
+  }
+  const hits = partsWithin(word, found);
+  const children = hits.filter(hit => hit.parent);
+  const subgroups = [...new Set(children.map(hit => hit.parent))];
+  byId("part-results").classList.toggle("with-word", hits.length > 0);
+  byId("part-results").innerHTML = found.filter(p => !children.some(hit => hit.part === p))
+    .map(p => partButton(p, true, word)).join("") + subgroups.map(parent =>
+      `<div class="nested-label">再拆“${parent.name}”</div>` +
+      children.filter(hit => hit.parent === parent).map(hit => partButton(hit.part, true, word)).join("")
+    ).join("");
   byId("part-results").querySelector(`[data-part="${lesson.part.id}"]`)?.setAttribute("aria-pressed", "true");
   byId("part-results").scrollTop = 0;
 }
