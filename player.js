@@ -1,13 +1,13 @@
 // The outlines and their pen paths share a 1024-unit em, with y increasing up.
 const glyphTransform = "translate(0 900) scale(1 -1)";
 
-function glyphSvg(char, last = null, showNewInk = false) {
-  const strokes = glyphs[char].strokes;
+function glyphSvg(char, last = null, showNewInk = false, marked = null) {
+  const { strokes, viewBox = "0 0 1024 1024" } = glyphs[char];
   const through = last ?? strokes.length - 1;
   const paths = strokes.slice(0, through + 1).map((d, i) =>
-    `<path d="${d}" fill="${showNewInk && i === through ? "var(--red)" : "currentColor"}"/>`
+    `<path d="${d}" fill="${(showNewInk && i === through) || marked?.includes(i) ? "var(--red)" : "currentColor"}"/>`
   ).join("");
-  return `<svg viewBox="0 0 1024 1024" aria-hidden="true"><g transform="${glyphTransform}">${paths}</g></svg>`;
+  return `<svg viewBox="${viewBox}" aria-hidden="true"><g transform="${glyphTransform}">${paths}</g></svg>`;
 }
 
 // Extend each median so the moving front starts and finishes outside the ink.
@@ -38,9 +38,10 @@ class BrushPlayer {
   load(example) {
     cancelAnimationFrame(this.frame);
     this.example = example;
-    const { strokes, medians } = glyphs[example.char];
+    const { strokes, medians, viewBox = "0 0 1024 1024" } = glyphs[example.char];
+    this.range = null;
     this.paths = medians.map(penPath);
-    this.target.innerHTML = `<svg viewBox="0 0 1024 1024" aria-hidden="true">
+    this.target.innerHTML = `<svg viewBox="${viewBox}" aria-hidden="true">
       <g transform="${glyphTransform}">
         ${strokes.map((d, i) => `<clipPath id="stroke-${i}">
           <path d="${d}"/>
@@ -63,7 +64,10 @@ class BrushPlayer {
     this.ink.forEach((path, i) => {
       const written = preview || i < active;
       const current = i === active && this.mode === "step";
-      path.setAttribute("fill", written ? "currentColor" : current ? "var(--red)" : "var(--ghost)");
+      const inPart = this.range && i >= this.range.start && i < this.range.end;
+      const highlight = preview && this.example.marked?.includes(i) ||
+        (inPart && (this.mode === "section" || i < active));
+      path.setAttribute("fill", current || highlight ? "var(--red)" : written ? "currentColor" : "var(--ghost)");
     });
     if (this.mode === "playing" || this.mode === "paused") {
       this.brush.setAttribute("d", this.paths[active].d);
@@ -87,15 +91,27 @@ class BrushPlayer {
   jump(index) {
     if (index < 0 || index >= this.paths.length) return;
     cancelAnimationFrame(this.frame);
+    this.range = null;
     this.index = index;
     this.mode = "step";
     this.elapsed = 0;
     this.paint();
   }
 
+  studyRange(range, animate) {
+    cancelAnimationFrame(this.frame);
+    this.range = range;
+    this.index = animate ? range.start : range.end - 1;
+    this.elapsed = 0;
+    this.mode = animate ? "paused" : "section";
+    if (animate) this.play();
+    else this.paint();
+  }
+
   play() {
     if (this.mode === "playing") return;
     if (this.mode !== "paused") {
+      this.range = null;
       this.index = this.mode === "step" && this.index < this.paths.length - 1 ? this.index + 1 : 0;
       this.elapsed = 0;
     }
@@ -122,6 +138,10 @@ class BrushPlayer {
     const strokeTime = this.paths[this.index].duration + hold;
     if (this.elapsed < strokeTime) {
       this.trace();
+    } else if (this.range && this.index + 1 === this.range.end) {
+      this.mode = "section";
+      this.paint();
+      return;
     } else if (this.index + 1 < this.paths.length) {
       this.elapsed -= strokeTime;
       this.index++;

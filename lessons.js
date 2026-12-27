@@ -73,16 +73,37 @@ const lessons = [
     ],
   },
   {
-    title: "易错字",
-    description: "留意“火”的两撇、“方”的末笔和“必”的三个点。",
+    special: true,
+    title: "撇的先后",
+    description: "“火”连写两撇，“方”和“必”都在第四笔写撇。",
     examples: [
       ["火", "huǒ", "点 短撇 长撇 捺", "先写左点，再写右上角的短撇。第三笔从中间起笔写长撇，最后写捺。"],
       ["方", "fāng", "点 横 横折钩 撇", "点、横写完，第三笔先写横折钩，最后才写向左下伸出的撇。"],
       ["必", "bì", "点 卧钩 点 撇 点", "先写左点和卧钩，第三笔写上面的点，第四笔写穿过卧钩的撇，最后补右点。"],
     ],
   },
-].map(({ title, description, examples }, index) => ({
-  title, description,
+  {
+    special: true,
+    title: "点的先后",
+    description: "“半”先写点，“办”最后写两点，“为”首尾各一点。",
+    examples: [
+      ["半", "bàn", "点 撇 横 横 竖", "左上写点，右上写短撇。接着写短横、长横，最后一竖穿过两横。"],
+      ["办", "bàn", "横折钩 撇 点 点", "先用横折钩和撇写出“力”，再写左点和右点。两点都排在“力”后面。"],
+      ["为", "wéi / wèi", "点 撇 横折钩 点", "先写左上角的点，再写长撇。第三笔是横折钩，最后在里面补一点。"],
+    ],
+  },
+  {
+    special: true,
+    title: "转折不抬笔",
+    description: "“弓”和“已”开头都是横折、横，第三笔各有不同。",
+    examples: [
+      ["弓", "gōng", "横折 横 竖折折钩", "第三笔先向下，折向右，再向下折并出钩。两次转折都不抬笔，整个字只有三画。"],
+      ["已", "yǐ", "横折 横 竖弯钩", "第三笔从两横之间起笔，向下穿过第二横，转弯向右，最后向上出钩。"],
+      ["呢", "ne / ní", "竖 横折 横 横折 横 撇 撇 竖弯钩", "先写左边的“口”，再写右边的“尼”。最后一笔是竖弯钩，和“已”一样。"],
+    ],
+  },
+].map(({ title, description, examples, special = false }, index) => ({
+  title, description, special,
   examples: examples.map(([char, pinyin, order, tip]) => ({
     char, pinyin, strokes: order.split(" "), tip, group: index,
   })),

@@ -1,137 +1,345 @@
 const byId = id => document.getElementById(id);
-const specialGroup = lessons.length - 1;
-const indexByChar = new Map(lessons.flatMap(lesson => lesson.examples.map(ex => [ex.char, ex])));
+const pages = [...lessons, ...structures];
+const byChar = new Map(pages.flatMap(lesson => lesson.examples.map(ex => [ex.char, ex])));
 const catalog = byId("catalog");
 const player = new BrushPlayer(byId("writing"), updateControls);
 const compact = window.matchMedia("(max-width: 940px)");
-let selected;
+let selected, lesson, mode, requestId = 0;
+const libraryLoads = new Map();
+let partOnly = false;
 
 function charButton(ex, pronunciation = false) {
-  return `<button class="letter" data-char="${ex.char}" aria-label="${ex.char}，${ex.pinyin}">
-    <span class="glyph">${glyphSvg(ex.char)}</span>
-    ${pronunciation ? `<span class="pinyin" lang="zh-Latn">${ex.pinyin}</span>` : ""}
+  const label = ex.label ?? ex.char;
+  return `<button class="letter${ex.marked ? " marked" : ""}" data-char="${ex.char}" aria-label="${label}，${ex.pinyin}">
+    <span class="glyph">${glyphSvg(ex.char, null, false, ex.marked)}</span>
+    ${pronunciation ? `<span class="pinyin">${ex.pinyin}</span>` : ""}
   </button>`;
 }
 
-function renderIndex() {
-  byId("rules").innerHTML = lessons.slice(0, specialGroup).map((lesson, i) => `
-    <button class="rule-link" data-group="${i}">
-      <span class="ordinal" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
-      ${lesson.title}
-      <svg class="icon" aria-hidden="true"><use href="#chev"/></svg>
-    </button>`).join("");
-  byId("specials").innerHTML = lessons[specialGroup].examples.map(ex => charButton(ex)).join("");
-  byId("all-letters").innerHTML = lessons.map((lesson, i) => `
-    <div class="catalog-row">
-      <button class="group-label" data-group="${i}">${lesson.title}</button>
-      ${lesson.examples.map(ex => charButton(ex)).join("")}
-    </div>`).join("");
+function partButton(part, caption = false) {
+  const key = isolate(...part.samples[0]);
+  return `<button class="part-choice" data-part="${part.id}" aria-label="${part.name}，${part.length}画" title="${part.name} · ${part.length} 画">
+    <span class="glyph">${glyphSvg(key)}</span>${caption ? `<span>${part.name}</span>` : ""}
+  </button>`;
 }
 
-function display(ex, { save = false, animate = false } = {}) {
-  const lesson = lessons[ex.group];
-  if (selected?.group !== ex.group) {
-    byId("rule").textContent = lesson.title;
-    byId("rule").toggleAttribute("data-long", lesson.title.length > 4);
-    // Keep the three selectors in place when switching between short and long examples.
-    byId("options").closest(".study").classList.toggle("dense", lesson.examples.some(item => item.strokes.length > 5));
-    byId("guidance").textContent = lesson.description;
-    byId("options").innerHTML = lesson.examples.map(item => charButton(item, true)).join("");
+function renderNav() {
+  for (const [target, groups] of [["rules", lessons.filter(item => !item.special)], ["structure-list", structures]]) {
+    byId(target).innerHTML = groups.map((item, i) => `
+      <button class="rule-link" data-group="${item.examples[0].group}">
+        <span class="ordinal" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
+        ${item.title}
+        <svg class="icon" aria-hidden="true"><use href="#chev"/></svg>
+      </button>`).join("");
   }
+  byId("specials").innerHTML = lessons.filter(item => item.special)
+    .map(item => `<div class="shortcut-set" role="group" aria-label="${item.title}">
+      ${item.examples.map(ex => charButton(ex)).join("")}
+    </div>`).join("");
+  for (let i = 1; i <= 14; i++) byId("length-choice").add(new Option(i + " 画", i));
+}
+
+function changeMode(next) {
+  if (next === mode) return;
+  mode = next;
+  const parts = mode === "parts";
+  document.body.dataset.mode = mode;
+  document.querySelectorAll(".modes a").forEach(link => {
+    if (link.dataset.mode === mode) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  byId("part-nav").hidden = !parts;
+  byId("structure-nav").hidden = mode !== "structure";
+  byId("rule-nav").hidden = mode !== "rules";
+  document.querySelector(".mobile-parts").hidden = !parts;
+  byId("open-label").textContent = parts ? "查部件" : "例字总览";
+  byId("catalog-title").textContent = parts ? "查找部件" : "例字总览";
+  byId("catalog").classList.toggle("lookup", parts);
+  byId("all-letters").hidden = parts;
+  byId("finder").hidden = !parts;
+  byId("back").lastChild.textContent = parts ? "上一个" : "上一组";
+  byId("forward").firstChild.textContent = parts ? "下一个" : "下一组";
+  if (parts) {
+    if (!byId("quick-parts").childElementCount) {
+      byId("quick-parts").innerHTML = commonIds.map(id => partButton(partById.get(id))).join("");
+    }
+  } else {
+    const groups = mode === "structure" ? structures : lessons;
+    byId("all-letters").innerHTML = groups.map(item => `
+      <div class="catalog-row">
+        <button class="group-label" data-group="${item.examples[0].group}">${item.title}</button>
+        ${item.examples.map(ex => charButton(ex)).join("")}
+      </div>`).join("");
+  }
+}
+
+function showSteps(ex) {
+  byId("steps").innerHTML = ex.strokes.map((stroke, i) => `
+    <button class="unit${ex.marked?.includes(i) ? " in-part" : ""}" data-index="${i}" aria-label="第 ${i + 1} 笔，${stroke}">
+      <span class="tile">${glyphSvg(ex.char, i, true)}</span>
+      <span class="stroke-name"><span class="number">${i + 1}</span>${stroke}</span>
+    </button>`).join("");
+  byId("steps").classList.toggle("many", ex.strokes.length > 8);
+  byId("steps").classList.toggle("wide-labels", ex.strokes.some(stroke => stroke.length > 3));
+  byId("steps").classList.toggle("six-wide", [11, 12, 16, 17, 18].includes(ex.strokes.length));
+  byId("phases").hidden = !ex.phases;
+  byId("phases").innerHTML = (ex.phases ?? []).map(({ name, start, end }, i) => {
+    const part = Array.from({ length: end - start }, (_, pos) => start + pos);
+    return `<button data-phase="${i}" aria-label="分段看${name}，${positions(part)}" title="${name} · ${positions(part)}">
+      ${glyphSvg(ex.char, null, false, part)}<span>${name}</span>
+    </button>`;
+  }).join('<span class="flow-arrow" aria-hidden="true">→</span>');
+  byId("part-focus").hidden = !selected.marked;
+  if (selected.marked) {
+    byId("part-position").textContent = `${selected.char} · ${positions(selected.marked)}`;
+    byId("focus-switch").textContent = partOnly ? "放回整字" : "单练这部分";
+    byId("focus-switch").setAttribute("aria-pressed", String(partOnly));
+  }
+  byId("tip").textContent = ex.tip;
+  player.load(ex);
+}
+
+function reviewLinks(ex) {
+  const direct = { 已: 159, 半: 12, 办: 11, 为: 380, 弓: 122, 火: 152, 水: 349, 木: 246 };
+  if (direct[ex.char]) {
+    return `<button data-part="${direct[ex.char]}" class="see-also">${ex.char === "已" ? "分清“己、已、巳”" : "看相关偏旁和例字"}<svg class="icon" aria-hidden="true"><use href="#chev"/></svg></button>`;
+  }
+  const matches = components.flatMap(part => {
+    const sample = part.samples.find(([char]) => char === ex.char);
+    return sample && part.length > 1 && part.length < ex.strokes.length
+      ? [{ part, start: sample[1][0] }] : [];
+  }).sort((a, b) => a.start - b.start || b.part.length - a.part.length);
+  if (!matches.length) return "";
+  return "<span>拆开练</span>" + matches.slice(0, 3).map(({ part }) =>
+    `<button data-part="${part.id}" data-host="${ex.char}" class="drill">${part.name}</button>`
+  ).join("");
+}
+
+function showPanel(item, ex, animate) {
+  const part = item.part;
+  changeMode(part ? "parts" : item.structure ? "structure" : "rules");
+  if (lesson !== item) {
+    byId("rule").textContent = item.title;
+    byId("rule").toggleAttribute("data-long", item.title.length > 4);
+    byId("guidance").textContent = item.description;
+    byId("examples-label").textContent = part?.id === 159 ? "辨形" : part && item.examples.length > 1 ? "部件与例字" : "例字";
+    byId("options").innerHTML = item.examples.map(example => charButton(example, true)).join("");
+    byId("options").classList.toggle("numerous", item.examples.length > 3);
+    byId("options").closest(".study").classList.toggle("dense", item.examples.some(a => a.strokes.length > 5));
+  }
+  lesson = item;
   selected = ex;
+  partOnly = false;
   document.querySelectorAll("[data-char]").forEach(button => {
-    button.setAttribute("aria-pressed", String(button.dataset.char === ex.char));
+    button.setAttribute("aria-pressed", String(!button.closest("[hidden]") && button.dataset.char === ex.char));
   });
   document.querySelectorAll("[data-group]").forEach(button => {
     button.setAttribute("aria-current", String(Number(button.dataset.group) === ex.group));
   });
-  byId("tip").textContent = ex.tip;
-  byId("steps").innerHTML = ex.strokes.map((stroke, i) => `
-    <button class="unit" data-index="${i}" aria-label="第 ${i + 1} 笔，${stroke}">
-      <span class="tile">${glyphSvg(ex.char, i, true)}</span>
-      <span class="stroke-name"><span class="number">${i + 1}</span>${stroke}</span>
-    </button>`).join("");
-  byId("back").disabled = ex.group === 0;
-  byId("forward").disabled = ex.group === specialGroup;
-  document.title = `${ex.char} · ${lesson.title} | 汉字笔顺`;
-  player.load(ex);
-  if (save && charFromURL()?.char !== ex.char) {
-    history.pushState(null, "", "#" + encodeURIComponent(ex.char));
-  }
+  byId("back").disabled = part ? part.id === 1 : ex.group === 0;
+  byId("forward").disabled = part ? part.id === components.length : ex.group === pages.length - 1;
+  const compare = part && part.id !== 159 ? relatedParts(part) : [];
+  const related = compare.length ? `<span>比一比</span>${compare.map(other => partButton(other)).join("")}` : "";
+  const more = part ? related : reviewLinks(ex);
+  byId("compare").hidden = !more;
+  byId("compare").innerHTML = more;
+  byId("quick-parts").querySelectorAll("[data-part]").forEach(button => {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.part) === part?.id));
+  });
+  document.title = `${ex.label || ex.char} · ${item.title} | 汉字笔顺`;
+  showSteps(ex);
   if (animate && !player.reduced.matches) player.play();
 }
 
-function updateControls({ example, mode, index }) {
+function updateControls({ example, mode: state, index, range }) {
   const total = example.strokes.length;
-  const playing = mode === "playing";
-  const ended = mode === "finished" || (mode === "step" && index === total - 1);
-  const active = !["finished", "preview"].includes(mode);
+  const playing = state === "playing";
+  const ended = state === "finished" || (state === "step" && index === total - 1);
+  const section = state === "section";
+  const active = !["finished", "preview"].includes(state);
   const step = `第 ${index + 1} 笔`;
-  byId("counter").textContent = active ? `${step} / 共 ${total} 画` : `共 ${total} 画`;
-  byId("play-label").textContent = playing ? "暂停" : ended ? "重新播放" : active ? "继续播放" : "播放笔顺";
+  byId("counter").textContent = section ? `${range.name} · ${range.end - range.start} 画`
+    : active ? `${step} / 共 ${total} 画` : `共 ${total} 画`;
+  byId("play-label").textContent = playing ? "暂停" : ended ? "重新播放"
+    : section ? "播放整字" : active ? "继续播放" : "播放笔顺";
   byId("play-symbol").setAttribute("href", playing ? "#stop" : ended ? "#again" : "#go");
   byId("previous").disabled = index <= 0;
   byId("next").disabled = index === total - 1;
   for (const button of byId("steps").children) {
-    const isCurrent = active && Number(button.dataset.index) === index;
+    const pos = Number(button.dataset.index);
+    const isCurrent = section ? pos >= range.start && pos < range.end : active && pos === index;
     button.setAttribute("aria-pressed", String(isCurrent));
   }
-  const description = active ? `${step}，${example.strokes[index]}`
-    : `共 ${total} 画，${example.strokes.join("、")}`;
-  byId("writing").setAttribute("aria-label", `${example.char}，${description}`);
-  byId("status").textContent = `${example.char}，${description}${mode === "paused" ? "，已暂停" : ""}`;
+  byId("phases").querySelectorAll("[data-phase]").forEach(button => {
+    const segment = example.phases[Number(button.dataset.phase)];
+    button.setAttribute("aria-pressed", String(active && index >= segment.start && index < segment.end));
+  });
+  const description = section ? range.name : active ? `${step}，${example.strokes[index]}` :
+    `共 ${total} 画，${example.strokes.join("、")}`;
+  const name = example.label || example.char;
+  byId("writing").setAttribute("aria-label", `${name}，${description}`);
+  byId("status").textContent = `${name}，${description}${state === "paused" ? "，已暂停" : ""}`;
 }
 
-function charFromURL() {
-  try {
-    return indexByChar.get(decodeURIComponent(location.hash.slice(1)));
-  } catch {
-    return undefined;
+// The larger character supplement is kept out of the initial lesson download.
+function loadGlyphFile(name) {
+  if (libraryLoads.has(name)) return libraryLoads.get(name);
+  const promise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = `assets/library-${name}.js`;
+    script.onload = resolve;
+    script.onerror = () => {
+      libraryLoads.delete(name);
+      script.remove();
+      reject(new Error("部件字形加载失败"));
+    };
+    document.head.append(script);
+  });
+  libraryLoads.set(name, promise);
+  return promise;
+}
+
+async function loadLibrary(part) {
+  await Promise.all([loadGlyphFile("glyphs"), loadGlyphFile("common")]);
+  if (part.samples.some(([char]) => !glyphs[char])) await loadGlyphFile("more");
+}
+
+function currentKey() {
+  try { return decodeURIComponent(location.hash.slice(1)); }
+  catch { return ""; }
+}
+
+function partKey(id, char) {
+  return ["偏旁", partById.get(id).name, char].filter(Boolean).join("/");
+}
+
+async function navigate(key, { save = false, animate = false } = {}) {
+  if (key === "demo") return;
+  const request = ++requestId;
+  const loading = byId("loading");
+  loading.hidden = true;
+  if (save && currentKey() !== key) {
+    history.pushState(null, "", "#" + key.split("/").map(encodeURIComponent).join("/"));
+  }
+  const [root, lookup, word] = key.split("/");
+  const target = root === "偏旁" ? lookup || "三点水" : key;
+  const part = byChar.has(key) ? null : components.find(c => c.name === target || c.aliases.includes(target));
+  if (part) {
+    player.pause();
+    if (!libraryLoads.size || part.samples.some(([char]) => !glyphs[char])) {
+      loading.hidden = false;
+      loading.textContent = "正在载入偏旁字形…";
+    }
+    try {
+      await loadLibrary(part);
+    } catch {
+      if (request === requestId) {
+        loading.hidden = false;
+        loading.innerHTML = '部件字形未载入。<button id="retry">重新加载</button>';
+      }
+      return;
+    }
+    if (request !== requestId) return;
+    loading.hidden = true;
+    const item = lesson?.part === part && (!word || lesson.examples.some(e => e.char === word))
+      ? lesson : componentLesson(part, word);
+    const ex = item.examples.find(e => e.char === (word ?? part.name)) || item.examples[0];
+    showPanel(item, ex, animate);
+  } else {
+    const ex = byChar.get(key) ?? lessons[0].examples[0];
+    showPanel(pages[ex.group], ex, animate);
   }
 }
 
-function choose(ex, event) {
+function choose(key, event, animate = true) {
   const fromCatalog = catalog.open;
   if (fromCatalog) catalog.close();
-  if (compact.matches && !byId("options").contains(event.target)) {
+  if (!byId("options").contains(event.target) &&
+      (compact.matches || byId("demo").getBoundingClientRect().top < -20)) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  display(ex, { save: true, animate: event.detail > 0 });
+  navigate(key, { save: true, animate: animate && event.detail > 0 });
   if (fromCatalog && event.detail === 0) byId("demo").focus({ preventScroll: true });
+}
+
+function revealWriting() {
+  const writing = byId("writing").getBoundingClientRect();
+  if (writing.top < 0 && writing.height + 80 < innerHeight) {
+    window.scrollBy({ top: writing.top - 10, behavior: "instant" });
+  }
 }
 
 function goToStroke(index) {
   player.jump(index);
-  // On short screens a lower row can be visible while the model is offscreen.
-  const writing = byId("writing").getBoundingClientRect();
-  if (writing.top < 0 && writing.height + 80 < window.innerHeight) {
-    window.scrollBy({ top: writing.top - 10, behavior: "instant" });
+  revealWriting();
+}
+
+function browseParts() {
+  const found = findParts(byId("search-parts").value, byId("length-choice").value);
+  byId("part-count").textContent = found.length === components.length ?
+    "514 个规范部件 · 27 个常用补充" : found.length > 0 ?
+      `找到 ${found.length} 个部件` : "没找到这个部件，试试偏旁的别名或换个例字。";
+  byId("part-results").innerHTML = found.map(part => partButton(part, true)).join("");
+  byId("part-results").querySelector(`[data-part="${lesson.part.id}"]`)?.setAttribute("aria-pressed", "true");
+  byId("part-results").scrollTop = 0;
+}
+
+function openCatalog() {
+  player.pause();
+  if (mode === "parts") {
+    byId("search-parts").value = "";
+    byId("length-choice").value = "all";
+    browseParts();
   }
+  catalog.showModal();
+  if (mode !== "parts") catalog.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+  else if (!compact.matches) byId("search-parts").focus();
 }
 
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.char) {
-    choose(indexByChar.get(button.dataset.char), event);
+    const key = lesson.part && byId("options").contains(button)
+      ? partKey(lesson.part.id, button.dataset.char.length === 1 ? button.dataset.char : "") : button.dataset.char;
+    choose(key, event, !lesson.part);
   } else if (button.dataset.group !== undefined) {
-    choose(lessons[Number(button.dataset.group)].examples[0], event);
+    choose(pages[Number(button.dataset.group)].examples[0].char, event);
   } else if (button.dataset.index !== undefined) {
     goToStroke(Number(button.dataset.index));
+  } else if (button.dataset.phase !== undefined) {
+    player.studyRange(selected.phases[Number(button.dataset.phase)], event.detail > 0 && !player.reduced.matches);
+    revealWriting();
+  } else if (button.dataset.part) {
+    const id = Number(button.dataset.part);
+    const keyword = byId("search-parts").value.trim();
+    const host = button.dataset.host ||
+      (catalog.open && partById.get(id).samples.some(([c]) => c === keyword) ? keyword : "");
+    choose(partKey(id, host), event, false);
+  } else if (button.hasAttribute("data-open-parts") || button.id === "open-index") {
+    openCatalog();
+  } else if (button.id === "retry") {
+    navigate(currentKey());
   }
 });
 
+byId("focus-switch").addEventListener("click", () => {
+  partOnly = !partOnly;
+  showSteps(partOnly ? partWriting(lesson.part, selected.sample) : selected);
+  revealWriting();
+});
 byId("play").addEventListener("click", () => player.mode === "playing" ? player.pause() : player.play());
 byId("previous").addEventListener("click", () => goToStroke(player.index - 1));
 byId("next").addEventListener("click", () => goToStroke(player.index + 1));
 byId("speed").addEventListener("change", event => { player.speed = Number(event.target.value); });
-byId("back").addEventListener("click", event => choose(lessons[selected.group - 1].examples[0], event));
-byId("forward").addEventListener("click", event => choose(lessons[selected.group + 1].examples[0], event));
-byId("open-index").addEventListener("click", () => {
-  player.pause();
-  catalog.showModal();
-  catalog.querySelector('[aria-pressed="true"]').scrollIntoView({ block: "nearest" });
-});
+for (const [id, delta] of [["back", -1], ["forward", 1]]) {
+  byId(id).addEventListener("click", event => {
+    const key = lesson.part ? partKey(lesson.part.id + delta) : pages[selected.group + delta].examples[0].char;
+    choose(key, event, !lesson.part);
+  });
+}
+byId("search-parts").addEventListener("input", browseParts);
+byId("length-choice").addEventListener("change", browseParts);
 byId("dismiss").addEventListener("click", () => catalog.close());
 catalog.addEventListener("click", event => {
   if (event.target !== catalog) return;
@@ -140,44 +348,9 @@ catalog.addEventListener("click", event => {
       event.clientY < box.top || event.clientY > box.bottom) catalog.close();
 });
 window.addEventListener("hashchange", () => {
-  if (location.hash === "#demo") return;
   if (catalog.open) catalog.close();
-  display(charFromURL() ?? lessons[0].examples[0]);
+  navigate(currentKey());
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden) player.pause(); });
-
-// One A4 page per group, generated only when printing. The live animation
-// never becomes the model in the worksheet, even if it was paused mid-stroke.
-function prepareWorksheet() {
-  player.pause();
-  const lesson = lessons[selected.group];
-  byId("worksheet").innerHTML = `
-    <div class="worksheet-head"><strong>汉字笔顺</strong><span>姓名　____________　　日期　____________</span></div>
-    <h2>${lesson.title}</h2>
-    <p>${lesson.description}</p>
-    ${lesson.examples.map(ex => `
-      <section class="exercise">
-        <div class="model">
-          <span class="paper">${glyphSvg(ex.char)}</span>
-          <div><strong>${ex.char}　${ex.pinyin}　·　${ex.strokes.length} 画</strong>
-            <p>${ex.tip}</p>
-          </div>
-        </div>
-        <div class="print-steps">
-          ${ex.strokes.map((stroke, i) => `<span>${glyphSvg(ex.char, i, true)}${stroke}</span>`).join("")}
-        </div>
-        <div class="practice">
-          ${Array.from({ length: 9 }, (_, i) => `<span class="paper">${i < 3 ? glyphSvg(ex.char) : ""}</span>`).join("")}
-        </div>
-      </section>`).join("")}`;
-}
-
-byId("print").addEventListener("click", () => {
-  prepareWorksheet();
-  window.print();
-});
-window.addEventListener("beforeprint", prepareWorksheet);
-window.addEventListener("afterprint", () => byId("worksheet").replaceChildren());
-
-renderIndex();
-display(charFromURL() ?? lessons[0].examples[0]);
+renderNav();
+navigate(currentKey() === "demo" ? "" : currentKey());

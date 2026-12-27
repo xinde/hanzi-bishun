@@ -5,15 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f5ef">
   <title>汉字笔顺 · 简体字书写示范</title>
-  <meta name="description" content="用 27 个经典简体字，学会 8 条常用笔顺规律。逐笔慢放、查看笔顺分解，练习火、方、必等易错字。">
+  <meta name="description" content="学简体字笔顺，看偏旁怎样组合成字。用田字格逐笔慢放，练习火、半、办、为、弓、已等易错字。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/brush.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/serif.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script defer src="assets/glyphs.js"></script>
   <script defer src="lessons.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="structures.js"></script>
+  <script defer src="components.js"></script>
   <script defer src="player.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="print.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#demo">跳到笔顺演示</a>
@@ -48,9 +52,14 @@
   <header class="masthead">
     <div class="wrap masthead-inner">
       <h1><img src="assets/mark.svg" alt="" width="40" height="40">汉字笔顺</h1>
+      <nav class="modes" aria-label="学习内容">
+        <a href="#木" data-mode="rules">笔顺规律</a>
+        <a href="#清" data-mode="structure">组合结构</a>
+        <a href="#偏旁" data-mode="parts">偏旁部件</a>
+      </nav>
       <div class="utilities">
         <button id="open-index" aria-haspopup="dialog" aria-controls="catalog">
-          <svg class="icon" aria-hidden="true"><use href="#grid"/></svg><span>例字总览</span>
+          <svg class="icon" aria-hidden="true"><use href="#grid"/></svg><span id="open-label">例字总览</span>
         </button>
         <button id="print" title="打印当前这组例字的临摹字帖" aria-label="打印本组字帖">
           <svg class="icon" aria-hidden="true"><use href="#printer"/></svg><span>打印字帖</span>
@@ -59,7 +68,7 @@
     </div>
   </header>
   <main class="wrap workspace">
-    <nav class="side" aria-label="选择笔顺规律或易错字">
+    <nav class="side" id="rule-nav" aria-label="选择笔顺规律或易错字">
       <h2><svg class="icon" aria-hidden="true"><use href="#book"/></svg>笔顺规律</h2>
       <div class="rules" id="rules"></div>
       <div class="special">
@@ -67,20 +76,39 @@
         <div id="specials" class="shortcuts"></div>
       </div>
     </nav>
+    <nav class="side" id="structure-nav" aria-label="选择组合结构" hidden>
+      <h2><svg class="icon" aria-hidden="true"><use href="#book"/></svg>组合结构</h2>
+      <div id="structure-list" class="rules"></div>
+    </nav>
+    <nav class="side" id="part-nav" aria-label="常用偏旁" hidden>
+      <h2><svg class="icon" aria-hidden="true"><use href="#book"/></svg>常用偏旁</h2>
+      <button class="part-open" data-open-parts aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        查偏旁、部件或例字
+      </button>
+      <div id="quick-parts" class="quick-parts"></div>
+      <button class="browse-all" data-open-parts>查看全部部件<svg class="icon" aria-hidden="true"><use href="#chev"/></svg></button>
+    </nav>
     <article class="lesson" id="demo" tabindex="-1" aria-labelledby="rule">
       <header class="intro">
         <img src="assets/plum.webp" alt="" class="blossom" width="2172" height="724">
         <h2 id="rule">先横后竖</h2>
         <p id="guidance">横和竖相交时，通常先写横，再写竖。</p>
+        <button class="mobile-parts" data-open-parts hidden>换个偏旁<svg class="icon" aria-hidden="true"><use href="#chev"/></svg></button>
       </header>
       <div class="study">
         <section class="examples" aria-label="本组例字">
-          <h3>例字</h3>
+          <h3 id="examples-label">例字</h3>
           <div class="options" id="options"></div>
         </section>
         <section class="player" aria-label="笔顺动画">
           <div class="paper">
             <div id="writing" class="writing" role="img"></div>
+          </div>
+          <div id="phases" class="phases" role="group" aria-label="分段演示" hidden></div>
+          <div id="part-focus" hidden>
+            <button id="focus-switch" aria-pressed="false"></button>
+            <span id="part-position"></span>
           </div>
           <div class="controls">
             <button id="previous" class="small-btn" aria-label="上一笔" title="上一笔" disabled>
@@ -116,6 +144,7 @@
         <aside class="advice">
           <h3><svg class="icon" aria-hidden="true"><use href="#tip-icon"/></svg>书写提示</h3>
           <p id="tip"></p>
+          <div id="compare" hidden></div>
         </aside>
       </div>
       <nav class="turn" aria-label="切换分组">
@@ -124,6 +153,7 @@
       </nav>
       <noscript>请启用 JavaScript，即可查看例字和笔顺动画。</noscript>
     </article>
+    <div id="loading" role="status" hidden>正在载入偏旁字形…</div>
   </main>
   <footer class="wrap credits">
     <span>笔顺依据<a href="https://www.moe.gov.cn/jyb_xwfb/moe_2082/siju/yywzxxgls/ztzl_yywzgfbz/202103/t20210318_520473.html" target="_blank" rel="noopener">《通用规范汉字笔顺规范》</a></span>
@@ -132,7 +162,7 @@
   <dialog id="catalog" aria-labelledby="catalog-title">
     <header>
       <h2 id="catalog-title">例字总览</h2>
-      <a id="download" href="workbook.pdf" download="汉字笔顺练习册.pdf" aria-label="下载整册字帖，9 页 PDF">
+      <a id="download" href="workbook.pdf" download="汉字笔顺练习册.pdf" aria-label="下载课程字帖，24 页 PDF">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
         </svg>
@@ -143,6 +173,18 @@
       </button>
     </header>
     <div id="all-letters"></div>
+    <div id="finder" hidden>
+      <div class="filters">
+        <input id="search-parts" type="search" placeholder="搜三点水、氵或清" aria-label="查偏旁、部件或例字" autocomplete="off">
+        <select id="length-choice" aria-label="按笔画筛选">
+          <option value="all">全部笔画</option>
+          <option value="standard">规范部件</option>
+          <option value="extra">常用补充</option>
+        </select>
+      </div>
+      <div class="part-count" id="part-count" role="status"></div>
+      <div class="part-results" id="part-results"></div>
+    </div>
   </dialog>
   <section id="worksheet" aria-label="打印字帖"></section>
 </body>
