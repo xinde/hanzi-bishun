@@ -338,6 +338,19 @@ dialog header {
   border-bottom: 1px solid var(--line);
 }
 dialog h2 { font-size: 22px; }
+#download {
+  display: inline-flex;
+  gap: 5px;
+  min-height: 40px;
+  margin-left: auto;
+  margin-right: 12px;
+  align-items: center;
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+#download .icon { width: 17px; height: 17px; }
 #all-letters { padding: 4px 24px 15px; }
 .catalog-row {
   display: grid;
@@ -353,6 +366,7 @@ dialog h2 { font-size: 22px; }
 .group-label { justify-content: start; text-align: left; }
 .group-label[aria-current="true"] { color: var(--red); }
 @media (hover: hover) {
+  #download:hover { text-decoration: underline; }
   .utilities button:hover, .group-label:hover, .turn button:enabled:hover { color: var(--red); }
   .credits a:hover { color: var(--red); text-decoration: underline; }
   .rule-link:not([aria-current="true"]):hover { background-color: #ede9dd; }

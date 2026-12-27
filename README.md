@@ -1,6 +1,6 @@
 # 汉字笔顺
 
-[打开笔顺示范](https://xinde.github.io/hanzi-bishun/) · [直接看“火”](https://xinde.github.io/hanzi-bishun/#火)
+[打开笔顺示范](https://xinde.github.io/hanzi-bishun/) · [直接看“火”](https://xinde.github.io/hanzi-bishun/#火) · [整册字帖 PDF](https://xinde.github.io/hanzi-bishun/workbook.pdf)
 
 用 27 个简体字讲解常用笔顺。点击某一笔，可以看到已写的黑色笔画、当前的红色笔画和后面几笔的浅色轮廓。播放速度可在半速到两倍速之间调整。打印时，每组 3 个字各有一行田字格，先描红再独立练习。
 
@@ -17,6 +17,8 @@
 | 易错字 | 火　方　必 |
 
 规律用于帮助记忆。同一个字可以同时用到几条规律，具体笔顺请看每个字的分解图。
+
+在“例字总览”中选择“下载整册”可获得 9 页 A4 练习册。每页下方的二维码和链接都指向本组的第一个例字。
 
 ## 本地使用
 
