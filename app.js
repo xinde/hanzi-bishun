@@ -56,6 +56,8 @@ function changeMode(next) {
   byId("rule-nav").hidden = mode !== "rules";
   document.querySelector(".mobile-parts").hidden = !parts;
   byId("open-label").textContent = parts ? "查部件" : "例字总览";
+  byId("open-index").setAttribute("aria-label", byId("open-label").textContent);
+  byId("open-index").title = byId("open-label").textContent;
   byId("catalog-title").textContent = parts ? "查找部件" : "例字总览";
   byId("catalog").classList.toggle("lookup", parts);
   byId("all-letters").hidden = parts;
@@ -368,4 +370,4 @@ window.addEventListener("hashchange", () => {
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden) player.pause(); });
 renderNav();
-navigate(currentKey() === "demo" ? "" : currentKey());
+const initialView = navigate(currentKey() === "demo" ? "" : currentKey());

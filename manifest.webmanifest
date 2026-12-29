@@ -1,0 +1,25 @@
+{
+  "id": "/hanzi-bishun/",
+  "name": "汉字笔顺",
+  "short_name": "汉字笔顺",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "description": "逐笔看简体字的写法，练习偏旁和组字，离线也能看动画和字帖。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#f6f4ed",
+  "theme_color": "#f6f4ed",
+  "categories": ["education", "reference"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "笔顺规律", "url": "./#木" },
+    { "name": "组合结构", "url": "./#清" },
+    { "name": "偏旁部件", "url": "./#偏旁" }
+  ]
+}

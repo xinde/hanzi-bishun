@@ -39,6 +39,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   padding-bottom: env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 button, select {
   margin: 0;
@@ -85,7 +86,7 @@ a { color: inherit; text-underline-offset: .25em; }
 }
 .flip { transform: rotate(180deg); }
 .wrap { width: min(1152px, 100% - 2 * var(--gutter)); margin-inline: auto; }
-.masthead { border-bottom: 1px solid var(--line); }
+.masthead { padding-top: env(safe-area-inset-top); border-bottom: 1px solid var(--line); }
 .masthead-inner, .utilities, h1, .side h2, .advice h3, .detail-heading, .controls,
 .options, .shortcuts, .credits, dialog header {
   display: flex;
@@ -119,10 +120,10 @@ h1 {
   font: 400 36px/1 MaShan, "Kaiti SC", KaiTi, var(--song);
 }
 h1 img { width: 39px; height: 39px; }
-.utilities { color: #4b4941; gap: 24px; font-size: 15px; font-weight: 500; }
-.utilities button { gap: 8px; }
-.utilities::before { content: ""; height: 18px; width: 1px; background: #d8d3c6; order: 1; }
-#print { order: 2; }
+.utilities { color: #4b4941; gap: 19px; font-size: 15px; font-weight: 500; }
+.utilities button { gap: 6px; white-space: nowrap; }
+#install { color: var(--red); border: 1px solid #dfb7a8; padding-inline: 12px; border-radius: 8px; }
+#fullscreen[aria-pressed=true] { color: var(--red); }
 .workspace {
   display: grid;
   grid-template-columns: 228px minmax(0, 1fr);
@@ -369,6 +370,10 @@ h3 { font-size: 17px; line-height: 1.5; font-weight: 600; }
   gap: 16px;
 }
 .credits a { text-decoration: none; }
+#offline { color: var(--secondary); gap: 6px; }
+#offline .icon { width: 17px; height: 17px; }
+#offline[data-state="ready"] .icon { color: #37664e; }
+#offline[data-state="failed"], #offline[data-state="offline"] { color: var(--red); }
 .credits > a { display: flex; align-items: center; min-height: 40px; gap: 16px; }
 .credits > a::before { content: ""; height: 12px; width: 1px; background-color: #ccc6b9; }
 dialog {
@@ -394,6 +399,33 @@ dialog header {
   border-bottom: 1px solid var(--line);
 }
 dialog h2 { font-size: 22px; }
+.app-info { padding: 22px 25px; font-size: 15px; color: var(--secondary); }
+.app-name { display: flex; align-items: center; gap: 14px; }
+.app-name strong, .app-info h3 { color: var(--ink); }
+.app-name strong { display: block; font: 27px/1.12 MaShan, var(--song); }
+.app-name p { font-size: 14px; margin-top: 5px; }
+#install-guide { margin-top: 21px; }
+#confirm-install { margin-top: 14px; width: auto; padding-inline: 23px; }
+.offline-info { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+#cache-detail { margin-top: 6px; }
+.update-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 14px; }
+#check-update { flex: none; color: var(--red); }
+#check-update:disabled { color: var(--quiet); }
+#app-message {
+  position: fixed;
+  z-index: 5;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(92vw, 30em);
+  width: max-content;
+  padding: 9px 18px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 14px;
+  pointer-events: none;
+}
 #download {
   display: inline-flex;
   gap: 5px;
@@ -407,6 +439,8 @@ dialog h2 { font-size: 22px; }
   text-decoration: none;
 }
 #download .icon { width: 17px; height: 17px; }
+#download[aria-busy] { cursor: progress; opacity: .72; }
+#book-error { padding: 10px 16px; color: var(--red); font-size: 14px; }
 #all-letters { padding: 4px 24px 15px; }
 .catalog-row {
   display: grid;
@@ -500,6 +534,8 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
 .part-results small { font-size: 12px; color: var(--red); }
 .nested-label { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; color: var(--secondary); }
 @media (hover: hover) {
+  #install:hover { background: var(--pale); }
+  #offline:hover, #check-update:enabled:hover { color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
   .part-choice:hover .glyph, .part-open:hover { border-color: #c67664; }
   .modes a:hover, .part-open:hover, .part-choice:hover { color: var(--red); }
   #focus-switch:hover, .phases button:hover { background-color: #f9ede6; }
@@ -554,6 +590,8 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   .credits { margin-top: 10px; padding-bottom: 8px; }
 }
 @media screen and (max-width: 1130px) {
+  .utilities { gap: 14px; }
+  #fullscreen span { display: none; }
   :root { --gutter: 28px; }
   .workspace { grid-template-columns: 209px 1fr; gap: 25px; }
   .rule-link { padding-inline: 10px; gap: 12px; }
@@ -588,7 +626,8 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   .turn button { gap: 5px; font-size: 15px; }
   .turn .icon { width: 15px; height: 15px; }
   .lesson { padding-bottom: 12px; }
-  .utilities { gap: 17px; }
+  .utilities { gap: 6px; }
+  #print span { display: none; }
   .modes { gap: 20px; }
   .modes a { font-size: 16px; }
   .mobile-parts { display: inline-flex; }
@@ -597,7 +636,7 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
 @media screen and (min-width: 741px) and (max-width: 860px) {
   h1 { font-size: 29px; gap: 9px; }
   h1 img { width: 34px; height: 34px; }
-  .utilities { gap: 12px; font-size: 14px; }
+  .utilities { gap: 4px; font-size: 14px; }
   .utilities button { gap: 5px; }
   .modes { gap: 17px; }
 }
@@ -610,10 +649,10 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   .modes a[aria-current]::after { width: 4em; }
   h1 { font-size: 28px; gap: 8px; }
   h1 img { width: 30px; height: 30px; }
-  .utilities { font-size: 14px; gap: 14px; }
+  .utilities { font-size: 14px; gap: 6px; }
   .utilities button { gap: 6px; }
   .utilities .icon { width: 18px; height: 18px; }
-  .utilities::before { display: none; }
+  #install { padding-inline: 9px; }
   .wrap { max-width: 525px; }
   .workspace { margin-top: 16px; }
   .lesson { --inset: clamp(16px, 5.4vw, 28px); }
@@ -646,6 +685,8 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   .turn { margin-top: 15px; }
   .credits { margin-top: 11px; padding-bottom: 11px; gap: 8px; font-size: 12px; flex-wrap: wrap; }
   .credits > a { gap: 8px; }
+  #offline { flex-basis: 100%; }
+  .credits { row-gap: 0; }
   body[data-mode="parts"] .study .examples { display: flex; flex-wrap: wrap; gap: 8px 16px; }
   body[data-mode="parts"] .study .options { margin-top: 0; }
   .options.numerous { width: 100%; gap: clamp(7px, 2.5vw, 14px); }
@@ -660,11 +701,11 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   .part-results { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 @media screen and (max-width: 520px) {
-  #print span { display: none; }
-  .utilities { gap: 7px; }
+  .utilities { gap: 1px; }
   .utilities .icon { width: 19px; height: 19px; }
   #print .icon { width: 21px; height: 21px; }
-  .utilities #print { margin-right: -7px; }
+  #install { border: 0; padding-inline: 4px 0; gap: 4px; }
+  .app-info { padding: 18px; }
   #all-letters { padding: 4px 15px 10px; }
   dialog header { padding: 8px 9px 8px 16px; }
   .catalog-row { gap: 5px; padding-block: 6px; }
@@ -676,8 +717,13 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   .filters select { max-width: 108px; }
   .part-results { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px 8px; }
 }
+@media screen and (max-width: 434px) {
+  .utilities:has(#install:not([hidden])) #open-label { display: none; }
+}
 @media screen and (max-width: 389px) {
   :root { --gutter: 12px; }
+  h1 { font-size: 26px; gap: 6px; }
+  h1 img { width: 28px; height: 28px; }
   .lesson { --inset: 15px; }
   .intro h2 { font-size: 25px; }
   .intro p { font-size: 14px; }
@@ -689,12 +735,15 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   .stroke-name { gap: 2px; font-size: 13px; }
   .steps { column-gap: 6px; }
   .steps.many { gap: 10px 5px; }
-  .credits { display: block; text-align: center; }
+  .credits { flex-direction: column; text-align: center; }
   .credits > a { display: inline-flex; }
   .credits > a::before { display: none; }
 }
 @media screen and (max-width: 349px) {
-  h1 { font-size: 25px; }
+  h1 { font-size: 24px; gap: 6px; }
+  h1 img { width: 27px; height: 27px; }
+  #open-label, #install span { display: none; }
+  .utilities { gap: 0; }
   .intro h2 { font-size: 23px; }
   .primary .icon { width: 17px; }
   .number { font-size: 11px; }
@@ -707,6 +756,31 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   body[data-mode="parts"] .pinyin { font-size: 14px; }
   .catalog-row { gap: 2px; }
   .group-label { font-size: 14px; }
+}
+@media screen {
+  .immersive .workspace { margin-top: 12px; display: block; }
+  .immersive .masthead-inner { height: 62px; }
+  .immersive .side, .immersive .credits { display: none; }
+  .immersive .lesson { padding-bottom: 14px; }
+  .immersive .lesson .intro { padding-top: 13px; padding-bottom: 15px; }
+  .immersive .turn { display: flex; justify-content: space-between; margin-top: 9px; }
+  .immersive .turn button { gap: 6px; }
+  .immersive .turn .icon { width: 15px; }
+}
+@media screen and (min-width: 941px) {
+  .immersive .workspace { max-width: min(1160px, max(870px, 115vh)); }
+  .immersive .blossom { width: min(38%, 320px); top: 0; }
+  .immersive .study { grid-template-columns: minmax(0, 49%) minmax(0, 1fr); }
+}
+@media screen and (max-width: 740px) {
+  .immersive .masthead-inner { height: auto; min-height: 0; }
+  .immersive .masthead-inner h1, .immersive .utilities { height: 46px; }
+  .immersive .workspace { margin-top: 6px; }
+  .immersive .blossom { width: 36%; }
+  .immersive .lesson { --inset: 13px; }
+  .immersive .study { gap: 12px; }
+  .immersive .player { width: min(100%, 42dvh); min-width: min(100%, 261px); }
+  .immersive .mobile-parts { top: 9px; }
 }
 @media (forced-colors: active) {
   [aria-current=true], [aria-pressed=true] { outline: 2px solid Highlight; }

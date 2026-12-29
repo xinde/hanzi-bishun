@@ -3,7 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f5ef">
+  <meta name="theme-color" content="#f6f4ed">
+  <meta name="application-name" content="汉字笔顺">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="汉字笔顺">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <title>汉字笔顺 · 简体字书写示范</title>
   <meta name="description" content="学简体字笔顺，看偏旁怎样组合成字。用田字格逐笔慢放，练习火、半、办、为、弓、已等易错字。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
@@ -18,6 +25,7 @@
   <script defer src="player.js"></script>
   <script defer src="app.js"></script>
   <script defer src="print.js"></script>
+  <script defer src="pwa.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#demo">跳到笔顺演示</a>
@@ -40,6 +48,12 @@
     </symbol>
     <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M8 4v5H3m18 0h-5V4m0 16v-5h5M3 15h5v5"/></symbol>
+    <symbol id="add-app" viewBox="0 0 24 24"><path d="M9 4H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M16 2v10m-4-4 4 4 4-4M3 15h18M9 22h6"/></symbol>
+    <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 19h-.5a5 5 0 0 1-.8-10A7 7 0 0 1 19 8a5.6 5.6 0 0 1 .5 10.7M9 15l2.6 2.6L16 13"/></symbol>
+    <symbol id="sync" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 16-3l2 3m0-6v6h-6m6 4a9 9 0 0 1-16 3l-2-3m0 6v-6h6"/></symbol>
+    <symbol id="disconnected" viewBox="0 0 24 24"><path d="M3 3l18 18m-4-2H7a5 5 0 0 1-1.3-9.8L7 7m3-3a7 7 0 0 1 9 4 5.5 5.5 0 0 1 2.4 8.8"/></symbol>
     <symbol id="go" viewBox="0 0 24 24"><path d="M6 4.8c0-1.1 1.2-1.8 2.2-1.2l12 7.2c.9.5.9 1.9 0 2.4l-12 7.2C7.2 21 6 20.3 6 19.2z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="stop" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
     <symbol id="step" viewBox="0 0 24 24">
@@ -58,11 +72,17 @@
         <a href="#偏旁" data-mode="parts">偏旁部件</a>
       </nav>
       <div class="utilities">
-        <button id="open-index" aria-haspopup="dialog" aria-controls="catalog">
+        <button id="open-index" aria-haspopup="dialog" aria-controls="catalog" aria-label="例字总览" title="例字总览">
           <svg class="icon" aria-hidden="true"><use href="#grid"/></svg><span id="open-label">例字总览</span>
         </button>
         <button id="print" title="打印当前这组例字的临摹字帖" aria-label="打印本组字帖">
           <svg class="icon" aria-hidden="true"><use href="#printer"/></svg><span>打印字帖</span>
+        </button>
+        <button id="fullscreen" title="全屏" aria-label="全屏" aria-pressed="false" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#expand"/></svg><span>全屏</span>
+        </button>
+        <button id="install" aria-label="安装应用" title="安装应用" aria-haspopup="dialog" aria-controls="app-panel" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#add-app"/></svg><span>安装</span>
         </button>
       </div>
     </div>
@@ -156,9 +176,39 @@
     <div id="loading" role="status" hidden>正在载入偏旁字形…</div>
   </main>
   <footer class="wrap credits">
+    <button id="offline" aria-controls="app-panel" aria-haspopup="dialog" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#sync"/></svg><span>正在准备离线资料</span>
+    </button>
     <span>笔顺依据<a href="https://www.moe.gov.cn/jyb_xwfb/moe_2082/siju/yywzxxgls/ztzl_yywzgfbz/202103/t20210318_520473.html" target="_blank" rel="noopener">《通用规范汉字笔顺规范》</a></span>
     <a href="https://github.com/xinde/hanzi-bishun#来源与许可" target="_blank" rel="noopener">字形来源与许可</a>
   </footer>
+  <dialog id="app-panel" aria-labelledby="panel-title">
+    <header>
+      <h2 id="panel-title">安装应用</h2>
+      <button type="button" id="close-app-panel" class="small-btn" aria-label="关闭应用设置" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#cross"/></svg>
+      </button>
+    </header>
+    <div class="app-info">
+      <div class="app-name">
+        <img src="assets/mark.svg" width="52" height="52" alt="">
+        <div><strong>汉字笔顺</strong><p>笔顺规律、组合结构与偏旁部件</p></div>
+      </div>
+      <div id="install-guide">
+        <p id="install-help"></p>
+        <button id="confirm-install" class="primary" hidden>安装应用</button>
+      </div>
+      <div class="offline-info">
+        <h3 id="cache-title">离线学习</h3>
+        <p id="cache-detail" role="status"></p>
+        <div class="update-tools">
+          <p id="update-detail" role="status"></p>
+          <button id="check-update">检查更新</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <div id="app-message" role="status" hidden></div>
   <dialog id="catalog" aria-labelledby="catalog-title">
     <header>
       <h2 id="catalog-title">例字总览</h2>
@@ -172,6 +222,7 @@
         <svg class="icon" aria-hidden="true"><use href="#cross"/></svg>
       </button>
     </header>
+    <p id="book-error" role="alert" hidden>字帖未能下载，请联网后重试。</p>
     <div id="all-letters"></div>
     <div id="finder" hidden>
       <div class="filters">
