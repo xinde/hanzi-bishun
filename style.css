@@ -824,4 +824,16 @@ body[data-mode="parts"] .intro h2 { font-family: "Songti SC", "Noto Serif SC", S
   .practice { display: grid; grid-template-columns: repeat(9, 1fr); }
   .practice .paper { color: #d6b0aa; }
   .practice .paper + .paper { border-left: 0; }
+  .worksheet-link {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+    margin-top: 5mm;
+    font-size: 10pt;
+    color: #403a32;
+    text-decoration: none;
+    break-inside: avoid;
+  }
+  .worksheet-link svg { width: 20mm; height: 20mm; flex: none; }
+  .worksheet-link small { display: block; font-size: 9pt; overflow-wrap: anywhere; }
 }

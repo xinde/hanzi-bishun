@@ -136,34 +136,6 @@
     return;
   }
 
-  // Some browser download managers bypass workers entirely for <a download>.
-  // Read the same-origin file through fetch first, then save it from memory.
-  const book = byId("download");
-  book.addEventListener("click", async event => {
-    if (!controller() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (book.hasAttribute("aria-busy")) return;
-    book.setAttribute("aria-busy", "true");
-    byId("book-error").hidden = true;
-    try {
-      const response = await fetch(book.href);
-      if (!response.ok) throw new Error("Workbook unavailable");
-      const file = await response.blob();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(file);
-      link.download = book.download;
-      link.hidden = true;
-      book.after(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    } catch {
-      byId("book-error").hidden = false;
-    } finally {
-      book.removeAttribute("aria-busy");
-    }
-  });
-
   let registration, checking = false, complete = false, failed = false;
   let lastCheck = 0, pending = false, reloading = false;
   const controller = () => workers.controller?.scriptURL === workerUrl ? workers.controller : null;
@@ -175,7 +147,7 @@
     const labels = {
       ready: ["cloud", "可离线学习", "课程、偏旁字库和 24 页练习册均已保存，断网也能使用。"],
       offline: ["disconnected", "正在离线学习", "笔顺、偏旁和字帖仍可使用。联网后会自动检查更新。"],
-      saving: ["sync", "正在准备离线资料", "首次需要下载约 4 MB，请保持联网，直到显示“可离线学习”。"],
+      saving: ["sync", "正在准备离线资料", "首次需要下载约 4.7 MB，请保持联网，直到显示“可离线学习”。"],
       failed: ["disconnected", "离线资料未就绪", "请检查网络和设备可用空间，联网后重新下载。"],
     };
     const [icon, label, message] = labels[state];

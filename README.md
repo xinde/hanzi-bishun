@@ -7,7 +7,7 @@
 ## 安装和离线学习
 
 1. 联网打开[汉字笔顺](https://xinde.github.io/hanzi-bishun/)，点击右上角的“安装”。支持安装提示的浏览器会显示确认按钮。在 iPhone 或 iPad 上可通过 Safari 的“共享”选择“添加到主屏幕”。Mac 上也可以在 Safari 的“文件”菜单选择“添加到程序坞”。
-2. 第一次从安装好的应用进入时保持联网，等页底出现“可离线学习”。课程、偏旁字库、字体、插画和整册 PDF 共约 4 MB。即使此前没有点开过某个偏旁，断网后也可以查找和播放。外部参考链接仍需联网。
+2. 第一次从安装好的应用进入时保持联网，等页底出现“可离线学习”。课程、偏旁字库、字体、插画和整册 PDF 共约 4.7 MB。即使此前没有点开过某个偏旁，断网后也可以查找和播放。外部参考链接仍需联网。
 3. 点击顶部四角形图标进入全屏。用同一个按钮退出，也可以按 Esc。系统限制网页全屏时，可切换到专注模式放大书写区。
 4. 联网打开、恢复网络或长时间使用时，应用会检查更新。新版资料校验完成后会在空闲时自动切换，保留当前例字和播放速度。点击页底的离线状态也可手动检查更新。若清除了浏览器数据或系统回收了缓存，请联网重新打开。
 
@@ -45,6 +45,14 @@
 
 “例字总览”中的 PDF 包含全部 24 组主课，每组一页，附分步图、描红、空白田字格以及跳回动画的二维码和链接。部件库按需打印，可先选一个例字练习其中的偏旁，再点“打印字帖”。
 
+## 部署到自己的域名
+
+在源码目录运行 `node scripts/export-static.mjs ./dist`，将新生成的 `dist/` 里的全部内容上传至网站目录。输出目录应为空。独立域名与子目录都可以使用，目录网址末尾保留斜杠。服务器提供 HTTPS 静态文件即可。
+
+从实际网址打开应用，在“例字总览”中点击“下载整册”，也可以直接打开部署目录下的 `#workbook` 链接。整册 PDF 和单组打印的二维码、页脚链接都在浏览器本地生成，使用当前访问的域名、端口和子目录，分别定位到对应的课或偏旁。制作公开字帖时要使用读者可以访问的公开地址。已保存的 PDF 和已印出的二维码不会随域名变化。
+
+部署包中的 `workbook-source.bin` 是离线模板，需一并上传。仓库里的 `workbook.pdf` 是 GitHub Pages 版的静态文件，不应作为自建站的下载地址。旧版站点升级时，请替换整套静态文件，分享新站点的 `#workbook` 链接。
+
 ## 本地运行与测试
 
 直接打开 `index.html` 即可看笔顺。测试安装、离线和更新时，请使用 HTTPS 或在本机运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 `http://127.0.0.1:8000/`。服务工作线程按所在目录生效，不拦截其他 GitHub Pages 项目。
@@ -71,4 +79,5 @@ node --test tests/*.test.mjs
 - 例字读音和笔画名参考 [pypinyin](https://github.com/mozillazg/python-pinyin)（[许可](licenses/pypinyin.txt)）、[cnchar-order 3.2.6](https://github.com/theajack/cnchar)（[许可](licenses/cnchar-order.txt)）及[《中小学书法教育指导纲要》](https://www.moe.gov.cn/srcsite/A26/s8001/201301/t20130125_147389.html)。页面使用整理后的笔画名，五类序号单独核对。
 - 字形轮廓和中线节选自 [Hanzi Writer Data 2.0.1](https://github.com/chanind/hanzi-writer-data) 与 [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)。对照规范逐笔图调整了“冉、盖、虐、兜”的笔画顺序。源字型为 Arphic PL KaitiM GB 和 UKai。Copyright 1999 Arphic Technology Co., Ltd. Copyright 2016 Shaunak Kishore. 字形数据按文鼎公众授权书提供，不附担保。可按许可复制、修改及再分发，详见[中文许可](licenses/ARPHICPL-zh.txt)和[英文许可](licenses/ARPHICPL.txt)。
 - 题字使用 [Ma Shan Zheng](licenses/MaShanZheng-OFL.txt)，标题使用 [Noto Serif SC](licenses/NotoSerifSC-OFL.txt)，均为 Google Fonts 提供的子集，按 SIL Open Font License 1.1 分发。
+- 浏览器端生成二维码使用 [Project Nayuki 的二维码库](https://www.nayuki.io/page/qr-code-generator-library)（由 @rc-component/qrcode 2.0.0 整理，[许可](licenses/qr.txt)）。PDF 页脚由 [pdf-lib 1.17.1](https://pdf-lib.js.org/) 写入（[许可](licenses/pdf-lib.txt)）。
 - [梅枝与麻雀](assets/plum.webp)由内置 ImageGen 生成。汉字和分步图均使用核对过的笔画数据绘制。

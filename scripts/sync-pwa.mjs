@@ -7,21 +7,21 @@ const root = new URL("../", import.meta.url);
 const worker = new URL("sw.js", root);
 const sha = (data, format) => createHash("sha256").update(data).digest(format);
 
-export async function buildWorker() {
-  const template = await readFile(worker, "utf8");
+export async function buildWorker(directory = root) {
+  const template = await readFile(new URL("sw.js", directory), "utf8");
   const block = /\/\/ BEGIN OFFLINE INDEX\n[\s\S]*?\/\/ END OFFLINE INDEX/;
   if (!block.test(template)) throw new Error("Missing offline index markers");
-  const html = await readFile(new URL("index.html", root), "utf8");
-  const paths = new Set(["index.html", "manifest.webmanifest", "workbook.pdf"]);
+  const html = await readFile(new URL("index.html", directory), "utf8");
+  const paths = new Set(["index.html", "manifest.webmanifest"]);
   for (const [, path] of html.matchAll(/(?:src|href)="([^"#?]+)/g)) {
     if (!path.includes(":")) paths.add(path);
   }
-  for (const name of await readdir(new URL("assets/", root))) {
+  for (const name of await readdir(new URL("assets/", directory))) {
     if (/\.(?:js|png|svg|webp|ttf|woff2?)$/.test(name)) paths.add("assets/" + name);
   }
   const files = {};
   for (const path of [...paths].sort()) {
-    const bytes = await readFile(new URL(path, root));
+    const bytes = await readFile(new URL(path, directory));
     files[path] = "sha256-" + sha(bytes, "base64");
   }
   const manifest = JSON.stringify(files, null, 2);

@@ -39,11 +39,17 @@ function prepareWorksheet() {
     </div>`);
   }
   byId("worksheet").innerHTML = sheets.join("");
+  const base = Workbook.home(location.href);
+  if (!base) return;
+  for (const [i, sheet] of [...byId("worksheet").children].entries()) {
+    const first = models[i * 3].char;
+    const key = lesson.part
+      ? partKey(lesson.part.id, partOnly ? selected.char : first.length === 1 ? first : "")
+      : first;
+    sheet.append(Workbook.printFooter(base, key));
+  }
 }
 
-byId("print").addEventListener("click", () => {
-  prepareWorksheet();
-  window.print();
-});
+byId("print").addEventListener("click", () => window.print());
 window.addEventListener("beforeprint", prepareWorksheet);
 window.addEventListener("afterprint", () => byId("worksheet").replaceChildren());
